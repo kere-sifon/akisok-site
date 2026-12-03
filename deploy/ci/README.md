@@ -17,7 +17,7 @@ merge to main ──► homelab-k8s runner pod
                     ├─ deploy/deploy.sh all   (SYNC_SECRETS=0)
                     │    ├─ docker buildx build --platform linux/amd64 --push
                     │    ├─ kubectl apply -k deploy/k8s   (as github-deployer)
-                    │    └─ rollout status + curl health check
+                    │    └─ rollout status + curl https://akisok.k8s.keresifon.com/
                     └─ remove kubeconfig, docker logout
 ```
 
@@ -25,7 +25,7 @@ merge to main ──► homelab-k8s runner pod
 
 The runner authenticates as the **`github-deployer`** ServiceAccount, whose Role
 (`rbac.yaml`) is namespaced to `akisok` and can manage only Deployments,
-ReplicaSets, and Services, and read Pods/logs/events. It **cannot read or write
+ReplicaSets, Services, and Gateway API HTTPRoutes, and read Pods/logs/events. It **cannot read or write
 Secrets** and has **no cluster-scoped rights**. Because of that, the pipeline runs
 with `SYNC_SECRETS=0`: the namespace and secrets are created once from the Mac.
 

@@ -1,7 +1,9 @@
 # Deploying akisok-site to homelab-k8s
 
 Next.js standalone app from this repo. Photos resolve from Cloudinary at **build** time.
-Exposed on the LAN at http://192.168.2.244:3000 (Cilium LoadBalancer, pinned in `service.yaml`).
+The `akisok-site` Service is ClusterIP. It is exposed on the LAN at
+https://akisok.k8s.keresifon.com through the shared Gateway API gateway (`lab` in namespace
+`gateway`, 192.168.2.239, wildcard `*.k8s.keresifon.com` cert) via the HTTPRoute in `route.yaml`.
 Public at https://akisok.keresifon.com through the existing Cloudflare Tunnel.
 
 All commands run from the repo root.
@@ -35,21 +37,29 @@ make deploy    # build + push + apply
 make apply     # existing TAG
 ```
 
-Health check: `curl -I http://192.168.2.244:3000/`
+Health check: `curl -s -o /dev/null -w '%{http_code}\n' https://akisok.k8s.keresifon.com/`
+(expect `200`).
 
-## 4. Cutover from Vercel
+## 4. Cloudflare Tunnel
 
-1. LAN curl returns 200.
-2. Cloudflare dashboard > Zero Trust > Networks > Tunnels > Public hostnames:
-   add `akisok.keresifon.com` → `http://192.168.2.244:3000`.
-3. Confirm https://akisok.keresifon.com loads.
-4. Pause or disconnect the Vercel project so Git pushes only rebuild the cluster image.
+The tunnel has connectors on both the Mac mini and in the cluster, so the target must be the
+gateway hostname, never a `*.svc.cluster.local` address (the Mac connector can't resolve it).
 
-Still needed before the first image rolls out:
+Cloudflare dashboard > Zero Trust > Networks > Tunnels > Public hostnames, for
+`akisok.keresifon.com`:
 
-- `gh secret set NEXUS_PUSH_PASSWORD -R kere-sifon/akisok-site` (same docker-hosted-push password as kwesiblack)
-- Merge/push this branch to `main` so the homelab-k8s runner builds the image
-- Cloudflare Tunnel hostname `akisok.keresifon.com` → `http://192.168.2.244:3000`
+- **Service URL:** `https://akisok.k8s.keresifon.com`
+- **Additional application settings > HTTP Settings > HTTP Host Header:** `akisok.k8s.keresifon.com`
+- **TLS:** leave on defaults (the gateway serves a real Let's Encrypt cert; do not enable
+  "No TLS Verify").
+
+Then confirm https://akisok.keresifon.com loads.
+
+## 5. Cutover from Vercel
+
+1. LAN curl above returns 200.
+2. Tunnel hostname configured as in section 4; public URL loads.
+3. Pause or disconnect the Vercel project so Git pushes only rebuild the cluster image.
 
 ## CI
 

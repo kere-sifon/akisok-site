@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build, push and roll out akisok-site to homelab-k8s.
-# Used by GitHub Actions (kere-sifon self-hosted runner) and locally from the Mac.
+# Used by GitHub Actions (homelab-k8s runner) and locally from the Mac.
 #   deploy/deploy.sh            build + push + deploy
 #   deploy/deploy.sh build      build + push only
 #   deploy/deploy.sh apply      deploy an existing tag (TAG=... or current git sha)
@@ -13,7 +13,7 @@ cd "$REPO_ROOT"
 REGISTRY="${REGISTRY:-nexus-lan.keresifon.com}"
 IMAGE="${IMAGE:-$REGISTRY/docker-hosted/akisok-site}"
 NAMESPACE="akisok"
-APP_URL="${APP_URL:-http://192.168.2.244:3000/}"
+APP_URL="${APP_URL:-https://akisok.k8s.keresifon.com/}"
 ENV_FILE="${ENV_FILE:-.env.local}"
 KEYCHAIN_SERVICE="${KEYCHAIN_SERVICE:-nexus-k8s-pull}"
 export KUBECONFIG="${KUBECONFIG:-$HOME/homelab-k8s/kubeconfig}"
