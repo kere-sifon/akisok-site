@@ -71,7 +71,7 @@ node scripts/generate-placeholders.mjs
 
 ## Homelab Kubernetes
 
-Production is a Next.js standalone image on **homelab-k8s** (same pattern as finance-agent): Nexus `docker-hosted/akisok-site`, ClusterIP Service behind the shared Gateway API gateway at `https://akisok.k8s.keresifon.com` (HTTPRoute in `deploy/k8s/route.yaml`), public hostname `https://akisok.keresifon.com`. See `deploy/k8s/README.md` and `deploy/ci/README.md`.
+Production is a Next.js standalone image on **homelab-k8s** (same pattern as finance-agent): Nexus `docker-hosted/akisok-site`, ClusterIP Service behind the shared Gateway API gateway at `https://akisok.k8s.keresifon.com`, public hostname `https://akisok.keresifon.com`. Argo CD deploys it from homelab-gitops `apps/akisok`; a push to `main` builds the image and commits its tag there. See [docs/deploy.md](docs/deploy.md).
 
 Cloudinary credentials must be present at **image build** time (`CLOUDINARY_*` build-args / GitHub secrets). Missing values fall back to local placeholders.
 

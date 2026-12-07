@@ -1,29 +1,30 @@
-# akisok-site on homelab-k8s. See deploy/k8s/README.md.
+# akisok-site on homelab-k8s. Argo CD deploys it from homelab-gitops apps/akisok;
+# see docs/deploy.md. These targets only manage the Secrets that stay out of git, and look.
 export KUBECONFIG ?= $(HOME)/homelab-k8s/kubeconfig
 NS := akisok
+REGISTRY := nexus-lan.keresifon.com
+ENV_FILE ?= .env.local
+KEYCHAIN_SERVICE ?= nexus-k8s-pull
 
-.PHONY: deploy build apply secrets status logs rollback restart
+.PHONY: secrets pull-secret status logs restart
 
-deploy:   ## build, push and roll out the current working tree
-	@deploy/deploy.sh all
+secrets:  ## sync .env.local into akisok-site-env, then restart the site
+	@kubectl -n $(NS) create secret generic akisok-site-env \
+	  --from-env-file=$(ENV_FILE) --dry-run=client -o yaml | kubectl apply -f -
+	@kubectl -n $(NS) rollout restart deploy/akisok-site
+	@kubectl -n $(NS) rollout status deploy/akisok-site --timeout=5m
 
-build:    ## build and push only
-	@deploy/deploy.sh build
-
-apply:    ## roll out without rebuilding (TAG=<tag> to pick one)
-	@deploy/deploy.sh apply
-
-secrets:  ## namespace + akisok-site-env + nexus-pull only
-	@deploy/deploy.sh secrets
+pull-secret:  ## recreate nexus-pull (only after the namespace was rebuilt; shared with akisok-agent)
+	@kubectl -n $(NS) create secret docker-registry nexus-pull \
+	  --docker-server=$(REGISTRY) --docker-username=k8s-pull \
+	  --docker-password="$$(security find-generic-password -s $(KEYCHAIN_SERVICE) -w)" \
+	  --dry-run=client -o yaml | kubectl apply -f -
 
 status:
-	@kubectl -n $(NS) get deploy,pods,svc -o wide
+	@kubectl -n $(NS) get deploy,pods,svc,httproute -o wide
 
 logs:
 	@kubectl -n $(NS) logs -f deploy/akisok-site --all-containers --max-log-requests=4
-
-rollback: ## back to the previous ReplicaSet
-	@kubectl -n $(NS) rollout undo deploy/akisok-site && kubectl -n $(NS) rollout status deploy/akisok-site
 
 restart:
 	@kubectl -n $(NS) rollout restart deploy/akisok-site

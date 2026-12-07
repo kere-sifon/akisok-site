@@ -12,6 +12,6 @@ coverage
 tsconfig.tsbuildinfo
 Dockerfile
 .dockerignore
-deploy
+docs
 AGENTS.md
 CLAUDE.md
