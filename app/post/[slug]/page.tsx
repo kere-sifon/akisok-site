@@ -19,6 +19,11 @@ function kicker(post: Post) {
   return `${pillar?.shortName ?? post.pillar}${place} · ${when}`;
 }
 
+// Every valid path is built at build time (publishing rebuilds the site), so unknown
+// paths 404 straight away instead of rendering on demand and writing to the ISR cache.
+// Bots probing paths like /xserver.php were causing hundreds of cache-write errors.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getPostParams();
 }
