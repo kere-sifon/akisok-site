@@ -44,6 +44,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/content ./content
+# Next.js writes image-optimizer and ISR output under .next at runtime.
+# The COPYs above leave .next itself owned by root, so the app (uid 1001) couldn't create it.
+RUN mkdir -p .next/cache .next/server/route-cache && chown -R nextjs:nodejs .next
 USER 1001
 EXPOSE 3000
 CMD ["node", "server.js"]
